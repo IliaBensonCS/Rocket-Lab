@@ -10,90 +10,115 @@ class TelemetryApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_api_index_returns_telemetry_records_as_json(): void
+    public function test_vue_frontend_page_loads(): void
     {
-        Telemetry::factory()->count(3)->create();
+        $this->withoutVite();
 
-        $response = $this->getJson(route('api.telemetry.index'));
+        $response = $this->get('/telemetry-vue');
 
-        $response->assertStatus(200)
-            ->assertJsonCount(3, 'data');
+        $response->assertOk();
+        $response->assertSee('<div id="app"></div>', false);
     }
 
-    public function test_api_store_validates_iso8601_and_stores_positive_floats(): void
+    public function test_api_index_paginates_100_records_and_filters(): void
+    {
+        Telemetry::factory()->count(105)->create(['status' => 'nominal']);
+        Telemetry::factory()->create([
+            'satelliteId' => 'SAT-999',
+            'status'      => 'critical',
+        ]);
+
+        $response = $this->getJson('/api/telemetry');
+        $response->assertOk()
+            ->assertJsonPath('per_page', 100)
+            ->assertJsonCount(100, 'data');
+
+        $filtered = $this->getJson('/api/telemetry?satelliteId=SAT-999&status=critical');
+        $filtered->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.satelliteId', 'SAT-999');
+    }
+
+        public function test_api_store_creates_telemetry_with_segmented_datetime(): void
     {
         $payload = [
-            'satelliteId' => 'SAT-001',
-            'altitude'    => 412,       // integer input should be stored/returned as float
-            'velocity'    => 7.66,
-            'status'      => 'nominal',
-            'recorded_at' => '2026-12-31T08:09:15Z',
-        ];
-
-        $response = $this->postJson(route('api.telemetry.store'), $payload);
-
-        $response->assertStatus(201)
-            ->assertJsonPath('satelliteId', 'SAT-001')
-            ->assertJsonPath('status', 'nominal');
-
-        $this->assertDatabaseHas('telemetries', [
-            'satelliteId' => 'SAT-001',
-            'status'      => 'nominal',
-        ]);
-
-        $record = Telemetry::first();
-        $this->assertIsFloat($record->altitude);
-        $this->assertIsFloat($record->velocity);
-    }
-
-    public function test_api_store_rejects_non_iso8601_timestamps(): void
-    {
-        $invalidTimestamps = [
-            '2026-12-31',                // missing time and Z/offset
-            '2026-12-31 08:09:15',       // space instead of T, missing Z/offset
-            'next friday',               // loose natural language date
-            '2026-02-30T08:09:15Z',      // invalid calendar day
-        ];
-
-        foreach ($invalidTimestamps as $badTimestamp) {
-            $response = $this->postJson(route('api.telemetry.store'), [
-                'satelliteId' => 'SAT-001',
-                'altitude'    => 400.5,
-                'velocity'    => 7.5,
-                'status'      => 'nominal',
-                'recorded_at' => $badTimestamp,
-            ]);
-
-            $response->assertStatus(422)
-                ->assertJsonValidationErrors(['recorded_at']);
-        }
-    }
-
-    public function test_api_store_rejects_zero_or_negative_altitude_and_velocity(): void
-    {
-        $response = $this->postJson(route('api.telemetry.store'), [
-            'satelliteId' => 'SAT-001',
-            'altitude'    => 0,
-            'velocity'    => -5.2,
+            'satelliteId' => 'SAT-003',
+            'altitude'    => 420.5,
+            'velocity'    => 7.8,
             'status'      => 'warning',
-            'recorded_at' => '2026-12-31T08:09:15Z',
-        ]);
+            'year'        => 2026,
+            'month'       => 12,
+            'day'         => 31,
+            'hour'        => 8,
+            'minute'      => 15,
+            'second'      => 45,
+        ];
 
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['altitude', 'velocity']);
+        $response = $this->postJson('/api/telemetry', $payload);
+
+        $response->assertCreated()
+            ->assertJsonPath('satelliteId', 'SAT-003')
+            ->assertJsonPath('status', 'warning')
+            ->assertJsonPath('recorded_at', '2026-12-31T08:15:45.000000Z');
     }
 
-    public function test_api_show_and_destroy_work_as_expected(): void
+    public function test_api_store_returns_422_on_invalid_fields(): void
     {
-        $telemetry = Telemetry::factory()->create();
+        $response = $this->postJson('/api/telemetry', [
+            'satelliteId' => '',
+            'altitude'    => -10,
+            'velocity'    => 0,
+            'status'      => 'unknown',
+            'year'        => 2026,
+            'month'       => 2,
+            'day'         => 15,
+            'hour'        => 25,
+            'minute'      => 61,
+            'second'      => -1,
+        ]);
 
-        $this->getJson(route('api.telemetry.show', $telemetry))
-            ->assertStatus(200)
-            ->assertJsonPath('id', $telemetry->id);
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'satelliteId',
+                'altitude',
+                'velocity',
+                'status',
+                'hour',
+                'minute',
+                'second',
+            ]);
+    }
 
-        $this->deleteJson(route('api.telemetry.destroy', $telemetry))
+    public function test_api_store_returns_422_on_invalid_calendar_date(): void
+    {
+        $response = $this->postJson('/api/telemetry', [
+            'satelliteId' => 'SAT-003',
+            'altitude'    => 420.5,
+            'velocity'    => 7.8,
+            'status'      => 'nominal',
+            'year'        => 2026,
+            'month'       => 2,
+            'day'         => 30,
+            'hour'        => 12,
+            'minute'      => 0,
+            'second'      => 0,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['day']);
+    }
+
+    public function test_api_show_and_destroy_work(): void
+    {
+        $record = Telemetry::factory()->create(['satelliteId' => 'SAT-007']);
+
+        $this->getJson("/api/telemetry/{$record->id}")
+            ->assertOk()
+            ->assertJsonPath('satelliteId', 'SAT-007');
+
+        $this->deleteJson("/api/telemetry/{$record->id}")
             ->assertNoContent();
 
-        $this->assertDatabaseMissing('telemetries', ['id' => $telemetry->id]);
+        $this->assertDatabaseMissing('telemetries', ['id' => $record->id]);
     }
 }

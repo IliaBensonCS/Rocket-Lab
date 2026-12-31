@@ -7,6 +7,7 @@ use App\Models\Telemetry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class TelemetryApiController extends Controller
 {
@@ -16,7 +17,7 @@ class TelemetryApiController extends Controller
     public function index(Request $request): JsonResponse
     {
         $allowedSorts = ['satelliteId', 'altitude', 'velocity', 'status', 'recorded_at'];
-        $sortBy = in_array($request->query('sort'), $allowedSorts) ? $request->query('sort') : 'recorded_at';
+        $sortBy = in_array($request->query('sort'), $allowedSorts, true) ? $request->query('sort') : 'recorded_at';
         $direction = $request->query('direction') === 'asc' ? 'asc' : 'desc';
 
         $records = Telemetry::query()
@@ -39,24 +40,37 @@ class TelemetryApiController extends Controller
             'altitude'    => ['required', 'numeric', 'gt:0'],
             'velocity'    => ['required', 'numeric', 'gt:0'],
             'status'      => ['required', 'in:nominal,warning,critical'],
-            'recorded_at' => [
-                'required',
-                'string',
-                // Enforces YYYY-MM-DDTHH:MM:SS (with optional milliseconds and Z or +/-HH:MM offset)
-                'regex:/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/',
-                'date', // Ensures the calendar date/time is actually valid (e.g., rejects Feb 30)
-            ],
+            'year'        => ['required', 'numeric', 'digits:4', 'between:1970,2099'],
+            'month'       => ['required', 'numeric', 'between:1,12'],
+            'day'         => ['required', 'numeric', 'between:1,31'],
+            'hour'        => ['required', 'numeric', 'between:0,23'],
+            'minute'      => ['required', 'numeric', 'between:0,59'],
+            'second'      => ['required', 'numeric', 'between:0,59'],
         ]);
 
-        // Explicitly cast to float
-        $validated['altitude'] = (float) $validated['altitude'];
-        $validated['velocity'] = (float) $validated['velocity'];
+        if (!checkdate((int) $validated['month'], (int) $validated['day'], (int) $validated['year'])) {
+            throw ValidationException::withMessages([
+                'day' => 'The selected calendar date is invalid (e.g., February 30).',
+            ]);
+        }
 
-        // Optional: Normalize recorded_at to UTC ISO-8601 Zulu format for consistent DB storage
-        // Remove this line if your DB column expects a standard SQL datetime string ('Y-m-d H:i:s')
-        $validated['recorded_at'] = Carbon::parse($validated['recorded_at'])->toIso8601ZuluString();
+        $recordedAt = Carbon::create(
+            (int) $validated['year'],
+            (int) $validated['month'],
+            (int) $validated['day'],
+            (int) $validated['hour'],
+            (int) $validated['minute'],
+            (int) $validated['second'],
+            'UTC'
+        );
 
-        $telemetry = Telemetry::create($validated);
+        $telemetry = Telemetry::create([
+            'satelliteId' => $validated['satelliteId'],
+            'altitude'    => (float) $validated['altitude'],
+            'velocity'    => (float) $validated['velocity'],
+            'status'      => $validated['status'],
+            'recorded_at' => $recordedAt,
+        ]);
 
         return response()->json($telemetry, 201);
     }
