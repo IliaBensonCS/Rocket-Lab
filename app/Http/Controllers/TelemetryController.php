@@ -48,15 +48,15 @@ class TelemetryController extends Controller
     {
         $validated = $request->validate([
             'satelliteId' => ['required', 'string', 'max:255'],
-            'altitude'    => ['required', 'numeric'],
-            'velocity'    => ['required', 'numeric'],
+            'altitude'    => ['required', 'numeric', 'gt:0'],
+            'velocity'    => ['required', 'numeric', 'gt:0'],
             'status'      => ['required', 'in:nominal,warning,critical'],
-            'year'        => ['required', 'integer', 'between:1970,2099'],
-            'month'       => ['required', 'integer', 'between:1,12'],
-            'day'         => ['required', 'integer', 'between:1,31'],
-            'hour'        => ['required', 'integer', 'between:0,23'],
-            'minute'      => ['required', 'integer', 'between:0,59'],
-            'second'      => ['required', 'integer', 'between:0,59'],
+            'year'        => ['required', 'numeric', 'digits:4', 'between:1970,2099'],
+            'month'       => ['required', 'numeric', 'between:1,12'],
+            'day'         => ['required', 'numeric', 'between:1,31'],
+            'hour'        => ['required', 'numeric', 'between:0,23'],
+            'minute'      => ['required', 'numeric', 'between:0,59'],
+            'second'      => ['required', 'numeric', 'between:0,59'],
         ]);
 
         if (!checkdate((int) $validated['month'], (int) $validated['day'], (int) $validated['year'])) {
@@ -109,15 +109,15 @@ class TelemetryController extends Controller
     {
         $validated = $request->validate([
             'satelliteId' => ['required', 'string', 'max:255'],
-            'altitude'    => ['required', 'numeric'],
-            'velocity'    => ['required', 'numeric'],
+            'altitude'    => ['required', 'numeric', 'gt:0'],
+            'velocity'    => ['required', 'numeric', 'gt:0'],
             'status'      => ['required', 'in:nominal,warning,critical'],
-            'year'        => ['required', 'integer', 'between:1970,2099'],
-            'month'       => ['required', 'integer', 'between:1,12'],
-            'day'         => ['required', 'integer', 'between:1,31'],
-            'hour'        => ['required', 'integer', 'between:0,23'],
-            'minute'      => ['required', 'integer', 'between:0,59'],
-            'second'      => ['required', 'integer', 'between:0,59'],
+            'year'        => ['required', 'numeric', 'digits:4', 'between:1970,2099'],
+            'month'       => ['required', 'numeric', 'between:1,12'],
+            'day'         => ['required', 'numeric', 'between:1,31'],
+            'hour'        => ['required', 'numeric', 'between:0,23'],
+            'minute'      => ['required', 'numeric', 'between:0,59'],
+            'second'      => ['required', 'numeric', 'between:0,59'],
         ]);
 
         if (!checkdate((int) $validated['month'], (int) $validated['day'], (int) $validated['year'])) {

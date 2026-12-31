@@ -120,28 +120,28 @@
             <label for="year">Recorded At (YYYY-MM-DDTHH:MM:SS)</label>
             <div class="datetime-boxes">
                 <input type="number" id="year" name="year" class="year" placeholder="YYYY"
-                       min="1970" max="2099" required
-                       value="{{ old('year', $dt->format('Y')) }}">
+                    min="1970" max="2099" required
+                    value="{{ old('year', $dt->year) }}">
                 <span>-</span>
                 <input type="number" name="month" placeholder="MM"
-                       min="1" max="12" required
-                       value="{{ old('month', $dt->format('m')) }}">
+                    min="1" max="12" required
+                    value="{{ old('month', $dt->month) }}">
                 <span>-</span>
                 <input type="number" name="day" placeholder="DD"
-                       min="1" max="31" required
-                       value="{{ old('day', $dt->format('d')) }}">
+                    min="1" max="31" required
+                    value="{{ old('day', $dt->day) }}">
                 <span>T</span>
                 <input type="number" name="hour" placeholder="HH"
-                       min="0" max="23" required
-                       value="{{ old('hour', $dt->format('H')) }}">
+                    min="0" max="23" required
+                    value="{{ old('hour', $dt->hour) }}">
                 <span>:</span>
                 <input type="number" name="minute" placeholder="MM"
-                       min="0" max="59" required
-                       value="{{ old('minute', $dt->format('i')) }}">
+                    min="0" max="59" required
+                    value="{{ old('minute', $dt->minute) }}">
                 <span>:</span>
                 <input type="number" name="second" placeholder="SS"
-                       min="0" max="59" required
-                       value="{{ old('second', $dt->format('s')) }}">
+                    min="0" max="59" required
+                    value="{{ old('second', $dt->second) }}">
             </div>
         </div>
 
