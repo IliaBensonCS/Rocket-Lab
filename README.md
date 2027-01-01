@@ -1,9 +1,29 @@
 # Rocket-Lab
 Take-Home Test: Space Ground Software Industry
 
-This project was built on a Windows machine using Docker and WSL. You will need Docker installed to run this application. All of the following commands are geared to be run inside a Linux-based shell (macOS should also work).
+Run Setup first then visit:
+
+Laravel frontend and backend. I used the Laravel frontend for testing, see approuch section.
+```
+http://localhost/telemetry
+```
+
+Vue frontend and Laravel API backend
+```
+http://localhost/telemetry-vue
+```
+
+### Caveat
+
+Since I wanted to keep the Laravel frontend as part of my delivery to show case it, the api routes are prexised with `api` as shown below, this is standard practice for Laravel.
+```
+http://localhost/api/telemetry
+```
 
 ## Setup & Installation
+
+This project was built on a Windows machine using Docker and WSL. You will need Docker installed to run this application. All of the following commands are geared to be run inside a Linux-based shell (macOS should also work).
+
 Perform the following steps from inside the Rocket-Lab repository:
 
 1. Copy `.env.example` to `.env`:
@@ -14,8 +34,8 @@ cp .env.example .env
 2. Install backend dependencies using a temporary Docker container:
 ```bash
 docker run --rm \
-  -u "(id -u):(id -g)" \
-  -v "\$(pwd):/var/www/html" \
+  -u "$(id -u):$(id -g)" \
+  -v "$(pwd):/var/www/html" \
   -w /var/www/html \
   laravelsail/php84-composer:latest \
   composer install --ignore-platform-reqs
@@ -70,9 +90,9 @@ I am most familiar with Laravel, so I chose it for my backend framework since th
 
 The downside of Laravel is twofold: first, it is not the best choice for apps that require high-throughput data streaming (like a live telemetry dashboard). The ORM will not be able to keep up; a workaround would be to write to the database in chunks of thousands of records, which would introduce a delay for users viewing the live data. The second downside is that although Laravel includes all the bells and whistles without tedious configuration, it is very opinionated in how applications are built—there is usually only one way: the Laravel way.
 
-For the frontend, I went with Vue. Although I have used it before, I am not deeply familiar with it. After a quick analysis of React, Vue, and Angular, Vue had the fastest learning curve, so I chose it. I am not a Vue expert—I refreshed and learned what I needed for this assignment.
+For the frontend, I went with Vue. Although I have used it before, I am not deeply familiar with it. After a quick analysis of React, Vue, and Angular, Vue had the fastest learning curve, so I chose it. I am not a Vue expert, I refreshed and learned what I needed for this assignment.
 
-I built the entire project with Laravel first, hitting all of the objectives and bonus features (except for the modern frontend framework and the loading spinner), and left it as a separate commit before starting on the Vue frontend. There is a commit titled `Laravel and Vue Commit` that has both Laravel and Vue running, with two caveats: 1) it still uses MySQL as the database instead of SQLite, and 2) the API routes are at `localhost/api/telemetry` instead of `localhost/telemetry`. The final commit removes the Laravel Blade frontend, non-API tests, frontend routes, and web controller, and swaps MySQL for SQLite.
+I built the entire project with Laravel first, hitting all of the objectives and bonus features (except for the modern frontend framework and the loading spinner since it has a "spinner" in the browser tab), and left it in as a bonus. The final commit has both frontends and a Laravel backend and hits all the requierments and bonus objectives with one caveat detailed above in that section. I am hoping these two deveations from the original assignment are negligible and do not auto eliminate me from consideration. 
 
 ## Assumptions Made
 
@@ -84,7 +104,7 @@ The spec did not explicitly state they had to be in separate repositories, so I 
 
 ### This Is a Telemetry Analysis Application vs. a Real-Time Dashboard
 
-I assumed this application will be used for telemetry analysis rather than as a real-time telemetry dashboard. With that in mind, I did not have to worry about streaming high-frequency data directly into the database, making Laravel's ORM viable. I included a seeder that populates the database with 1 million records to validate performance at scale. It can easily be modified to seed 10 million or more, though the seed time becomes quite long (1 million records takes about 90 seconds on my machine).
+I assumed this application will be used for telemetry analysis rather than as a real-time telemetry dashboard. With that in mind, I did not have to worry about streaming high-frequency data directly into the database, making Laravel's ORM viable. I included a seeder that populates the database with 1 million records to validate performance at scale. It can easily be modified to seed 10 million or more, though the seed time becomes quite long (1 million records takes about 90 seconds on my machine with MySQL, fast with SQLite).
 
 ### This Application Will Never Go to Production
 
@@ -98,7 +118,7 @@ I built this app on a Windows machine using WSL as my interface into Docker, so 
 
 ### Backend
 
-The first time you run the tests, it might take 5–10 minutes while the test environment builds. Subsequent runs are significantly faster.
+Tests are located in the `tests` directory.
 
 Run the entire test suite:
 ```bash
@@ -116,6 +136,8 @@ sail artisan test --testsuite=Feature
 ```
 
 ### Frontend
+
+Tests are located in the `resources\js\components\__tests__` directory.
 
 ```bash
 sail npm test
